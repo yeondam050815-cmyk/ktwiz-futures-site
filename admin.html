@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 승인</title>
+  <meta name="description" content="포스팅/구독 인증 승인 대시보드 (데모: localStorage)">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  
+<header class="header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="홈">
+      <img class="brand-logo" src="assets/ktwiz-logo.png" alt="kt wiz 로고">
+      <span>KT wiz Futures</span>
+    </a>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="index.html">홈</a>
+      <a href="quest.html">익산 퀘스트</a>
+      <a href="eats.html">익산 맛집</a>
+      <a href="qr.html">QR 인증</a>
+      <a href="admin.html" title="관리자">관리</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="main">
+    <div class="container">
+      <h1>관리자 승인</h1>
+      <p class="lead">여기에서 <b>맛집 포스팅</b>과 <b>위즈티비 구독 인증</b>을 검토/승인하세요.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>맛집 포스팅</h2>
+          <div id="eatsAdmin"></div>
+        </div>
+        <div class="card">
+          <h2>위즈티비 구독 인증</h2>
+          <div id="subsAdmin"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  
+<footer class="footer">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+    <small>© <span id="year"></span> KT wiz Futures (Fan-made)</small>
+    <span class="small">비공식 데모 · 교육/제안용</span>
+  </div>
+</footer>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const path = location.pathname.split('/').pop();
+  document.querySelectorAll('.nav a').forEach(a=>{ if(a.getAttribute('href')===path) a.classList.add('active'); });
+</script>
+
+  <script>
+    function renderEats(){
+      const root = document.getElementById('eatsAdmin');
+      const q = JSON.parse(localStorage.getItem('eats_queue')||'[]');
+      root.innerHTML='';
+      if(!q.length) root.innerHTML='<p class="small">대기 항목이 없습니다.</p>';
+      q.forEach((p)=>{
+        const el = document.createElement('div');
+        el.className='post';
+        el.innerHTML = `
+          <div class="meta">${new Date(p.createdAt).toLocaleString()} · <span class="status ${p.status==='approved'?'approved':'pending'}">${p.status}</span></div>
+          <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center">
+            <img src="${p.image}" alt="썸네일" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
+            <div>
+              <div style="font-weight:800">${p.title}</div>
+              <a class="btn" href="${p.link}" target="_blank">링크</a>
+              <div style="margin-top:.4rem;display:flex;gap:.4rem;flex-wrap:wrap">
+                <button class="btn primary" data-approve="${p.id}">승인</button>
+                <button class="btn" data-reject="${p.id}">삭제</button>
+              </div>
+            </div>
+          </div>`;
+        root.appendChild(el);
+      });
+      root.querySelectorAll('[data-approve]').forEach(b=>b.addEventListener('click', e=>{
+        const id = e.currentTarget.getAttribute('data-approve');
+        const q = JSON.parse(localStorage.getItem('eats_queue'));
+        const it = q.find(x=>x.id===id); if(!it) return;
+        it.status='approved';
+        localStorage.setItem('eats_queue', JSON.stringify(q));
+        renderEats();
+      }));
+      root.querySelectorAll('[data-reject]').forEach(b=>b.addEventListener('click', e=>{
+        const id = e.currentTarget.getAttribute('data-reject');
+        let q = JSON.parse(localStorage.getItem('eats_queue'));
+        q = q.filter(x=>x.id!==id);
+        localStorage.setItem('eats_queue', JSON.stringify(q));
+        renderEats();
+      }));
+    }
+
+    function renderSubs(){
+      const root = document.getElementById('subsAdmin');
+      const q = JSON.parse(localStorage.getItem('subs_queue')||'[]');
+      root.innerHTML='';
+      if(!q.length) root.innerHTML='<p class="small">대기 항목이 없습니다.</p>';
+      q.forEach(p=>{
+        const el = document.createElement('div');
+        el.className='post';
+        el.innerHTML = `
+          <div class="meta">${new Date(p.createdAt).toLocaleString()} · <span class="status ${p.status==='approved'?'approved':'pending'}">${p.status}</span> · ${p.name}</div>
+          <img src="${p.image}" alt="업로드 이미지" style="width:100%;max-width:460px;border-radius:12px;border:1px solid var(--border)">
+          <div style="margin-top:.4rem;display:flex;gap:.4rem;flex-wrap:wrap">
+            <button class="btn primary" data-approve-sub="${p.id}">승인</button>
+            <button class="btn" data-reject-sub="${p.id}">삭제</button>
+          </div>`;
+        root.appendChild(el);
+      });
+      root.querySelectorAll('[data-approve-sub]').forEach(b=>b.addEventListener('click', e=>{
+        const id = e.currentTarget.getAttribute('data-approve-sub');
+        const q = JSON.parse(localStorage.getItem('subs_queue'));
+        const it = q.find(x=>x.id===id); if(!it) return;
+        it.status='approved';
+        localStorage.setItem('subs_queue', JSON.stringify(q));
+        renderSubs();
+      }));
+      root.querySelectorAll('[data-reject-sub]').forEach(b=>b.addEventListener('click', e=>{
+        const id = e.currentTarget.getAttribute('data-reject-sub');
+        let q = JSON.parse(localStorage.getItem('subs_queue'));
+        q = q.filter(x=>x.id!==id);
+        localStorage.setItem('subs_queue', JSON.stringify(q));
+        renderSubs();
+      }));
+    }
+
+    renderEats(); renderSubs();
+  </script>
+</body>
+</html>

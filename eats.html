@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>익산 맛집 큐레이팅</title>
+  <meta name="description" content="익산 맛집/코스 큐레이션을 둘러보고 직접 포스팅하세요.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  
+<header class="header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="홈">
+      <img class="brand-logo" src="assets/ktwiz-logo.png" alt="kt wiz 로고">
+      <span>KT wiz Futures</span>
+    </a>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="index.html">홈</a>
+      <a href="quest.html">익산 퀘스트</a>
+      <a href="eats.html">익산 맛집</a>
+      <a href="qr.html">QR 인증</a>
+      <a href="admin.html" title="관리자">관리</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="main">
+    <div class="container">
+      <h1>익산 맛집 큐레이팅</h1>
+      <p class="lead">KT wiz 퓨처스 경기 보고 어디까지? 팬들이 함께 만드는 익산 아놀 코스 추천!</p>
+
+      <div class="gallery" style="margin-bottom:1rem">
+        <figure>
+          <img src="assets/eats-curation-example.png" alt="익산 아놀 코스 추천 예시">
+          <figcaption>예시 코스</figcaption>
+        </figure>
+      </div>
+
+      <div class="card" style="position:relative">
+        <h2>내 코스/맛집 포스팅</h2>
+        <form id="postForm" class="post-form">
+          <input type="text" id="pTitle" placeholder="제목 (예: 익산 야밤 3코스)" required>
+          <input type="url" id="pLink" placeholder="링크 (네이버지도/인스타/블로그 등)" required>
+          <input type="file" id="pImage" accept="image/*" required>
+          <textarea id="pDesc" rows="3" placeholder="간단 설명" required></textarea>
+          <button class="btn primary" type="submit">제출</button>
+        </form>
+        <p class="small">제출 후 관리자가 승인하면 아래 리스트에 공개됩니다.</p>
+        <img class="mascot tr" src="assets/mascot-wizard.png" alt="마룡이 장식">
+      </div>
+
+      <h2 style="margin:1.2rem 0 .4rem">승인된 포스팅</h2>
+      <div id="approvedList"></div>
+
+      <h2 style="margin:1.2rem 0 .4rem">대기 중</h2>
+      <div id="pendingList"></div>
+
+      <div style="margin-top:1rem;display:flex;gap:.6rem;flex-wrap:wrap">
+        <a class="btn ghost" href="quest.html">퀘스트로</a>
+        <a class="btn ghost" href="qr.html">QR 인증</a>
+      </div>
+    </div>
+  </main>
+  
+<footer class="footer">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+    <small>© <span id="year"></span> KT wiz Futures (Fan-made)</small>
+    <span class="small">비공식 데모 · 교육/제안용</span>
+  </div>
+</footer>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const path = location.pathname.split('/').pop();
+  document.querySelectorAll('.nav a').forEach(a=>{ if(a.getAttribute('href')===path) a.classList.add('active'); });
+</script>
+
+  <script>
+    const postForm = document.getElementById('postForm');
+    const approvedList = document.getElementById('approvedList');
+    const pendingList = document.getElementById('pendingList');
+
+    function render(){
+      const q = JSON.parse(localStorage.getItem('eats_queue')||'[]');
+      approvedList.innerHTML = '';
+      pendingList.innerHTML = '';
+      q.forEach(p=>{
+        const el = document.createElement('div');
+        el.className='post';
+        el.innerHTML = `
+          <div class="meta">${new Date(p.createdAt).toLocaleString()} · <span class="status ${p.status==='approved'?'approved':'pending'}">${p.status}</span></div>
+          <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center">
+            <img src="${p.image}" alt="썸네일" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--border)">
+            <div>
+              <div style="font-weight:800">${p.title}</div>
+              <div class="small">${p.desc||''}</div>
+              <a class="btn" style="margin-top:.4rem" href="${p.link}" target="_blank" rel="noopener">링크 열기</a>
+            </div>
+          </div>`;
+        (p.status==='approved'?approvedList:pendingList).appendChild(el);
+      });
+    }
+
+    postForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const title = document.getElementById('pTitle').value.trim();
+      const link = document.getElementById('pLink').value.trim();
+      const desc = document.getElementById('pDesc').value.trim();
+      const file = document.getElementById('pImage').files[0];
+      if(!(title && link && file)) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const q = JSON.parse(localStorage.getItem('eats_queue')||'[]');
+        q.push({ id:'eats_'+Date.now(), title, link, desc, image: reader.result, status:'pending', createdAt: Date.now() });
+        localStorage.setItem('eats_queue', JSON.stringify(q));
+        postForm.reset();
+        render();
+        alert('제출 완료! 승인 대기 중입니다.');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    render();
+  </script>
+</body>
+</html>

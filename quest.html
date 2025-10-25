@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>익산 퀘스트 인증</title>
+  <meta name="description" content="익산 퀘스트 지도에서 방문 인증을 완료하세요.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  
+<header class="header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="홈">
+      <img class="brand-logo" src="assets/ktwiz-logo.png" alt="kt wiz 로고">
+      <span>KT wiz Futures</span>
+    </a>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="index.html">홈</a>
+      <a href="quest.html">익산 퀘스트</a>
+      <a href="eats.html">익산 맛집</a>
+      <a href="qr.html">QR 인증</a>
+      <a href="admin.html" title="관리자">관리</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="main">
+    <div class="container">
+      <h1>익산 퀘스트 인증</h1>
+      <p class="lead">지도의 체크포인트를 방문하고 아래 버튼/업로드로 인증하세요. 방문하지 않은 곳은 회색으로 표시됩니다.</p>
+
+      <div class="map-wrap card">
+        <img src="assets/iksan-quest-map.png" alt="익산 퀘스트 지도 — 방문하지 않은 곳은 회색으로 표시됩니다.">
+      </div>
+      <p class="small">퀘스트 지도 · 방문하지 않은 곳은 회색으로 표시됩니다.</p>
+
+      <h2 style="margin-top:1.4rem">체크포인트</h2>
+      <div class="checkpoints" id="checkpoints"></div>
+
+      <div class="card" style="margin-top:1rem;position:relative">
+        <h2>위즈티비 구독 인증</h2>
+        <p class="small">구독/시청 화면을 캡처해서 올려주세요. 관리자가 확인 후 승인합니다.</p>
+        <form id="subForm" class="post-form">
+          <input type="text" id="subName" placeholder="닉네임" required>
+          <input type="file" id="subImage" accept="image/*" required>
+          <button class="btn primary" type="submit">제출하기</button>
+        </form>
+        <div id="subStatus" class="small"></div>
+        <img class="mascot" src="assets/mascot-wizard.png" alt="마룡이 장식">
+      </div>
+
+      <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+        <a class="btn ghost" href="qr.html">QR 인증 페이지</a>
+        <a class="btn ghost" href="eats.html">맛집 큐레이션</a>
+        <a class="btn primary" href="index.html">메인으로</a>
+      </div>
+    </div>
+  </main>
+
+  
+<footer class="footer">
+  <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+    <small>© <span id="year"></span> KT wiz Futures (Fan-made)</small>
+    <span class="small">비공식 데모 · 교육/제안용</span>
+  </div>
+</footer>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const path = location.pathname.split('/').pop();
+  document.querySelectorAll('.nav a').forEach(a=>{ if(a.getAttribute('href')===path) a.classList.add('active'); });
+</script>
+
+  <script>
+    const cps = [
+      { id:'cp1', name:'익산야구장 직관', hint:'경기장 게이트 QR' },
+      { id:'cp2', name:'맛집 코스', hint:'가맹 매장 QR' },
+      { id:'cp3', name:'랜드마크 코스', hint:'지정 포인트 QR' }
+    ];
+    const wrap = document.getElementById('checkpoints');
+    const get = k => localStorage.getItem(k)==='1';
+    const set = (k,v) => localStorage.setItem(k, v?'1':'0');
+    function render(){
+      wrap.innerHTML = '';
+      cps.forEach(cp=>{
+        const done = get(cp.id);
+        const el = document.createElement('div');
+        el.className='cp';
+        el.innerHTML = `
+          <div>
+            <div style="font-weight:700">${cp.name}</div>
+            <div class="small">${cp.hint}</div>
+          </div>
+          <div style="display:flex;gap:.4rem;align-items:center">
+            <span class="state ${done?'done':'todo'}">${done?'완료':'미완료'}</span>
+            <button class="btn ${done ? 'ghost' : 'primary'}" data-id="${cp.id}">${done?'취소':'인증'}</button>
+          </div>`;
+        wrap.appendChild(el);
+      });
+      wrap.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click', e=>{
+        const id = e.currentTarget.getAttribute('data-id');
+        const cur = get(id);
+        set(id, !cur);
+        render();
+      }));
+    }
+    render();
+
+    const subForm = document.getElementById('subForm');
+    const subStatus = document.getElementById('subStatus');
+    subForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('subName').value.trim();
+      const file = document.getElementById('subImage').files[0];
+      if(!name || !file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const item = { id: 'sub_'+Date.now(), name, image: reader.result, status:'pending', createdAt: Date.now() };
+        const q = JSON.parse(localStorage.getItem('subs_queue')||'[]');
+        q.push(item);
+        localStorage.setItem('subs_queue', JSON.stringify(q));
+        subStatus.textContent = '제출 완료! 관리자 승인 대기 중입니다.';
+        subForm.reset();
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
